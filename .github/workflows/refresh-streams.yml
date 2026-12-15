@@ -1,6 +1,11 @@
 name: Refresh stream catalogue
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/refresh-streams.yml'
   schedule:
     - cron: '*/30 * * * *'
   workflow_dispatch:
