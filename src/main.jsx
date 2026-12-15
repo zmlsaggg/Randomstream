@@ -29,12 +29,11 @@ function App() {
     if (mode === 'adult' ? !item.adult : item.adult) return false;
     if (seen.includes(item.id)) return false;
     if (mode === 'small' && (item.viewers == null || item.viewers > maxViewers)) return false;
-    if ((mode === 'category' || mode === 'adult') && category !== 'Any category' && item.category.toLowerCase() !== category.toLowerCase()) return false;
+    if ((mode === 'category' || mode === 'adult') && category !== 'Any category' && !item.category.toLowerCase().includes(category.toLowerCase())) return false;
     return true;
   }), [mode, category, maxViewers, seen, streams]);
 
   function discover() {
-    if (mode === 'adult') { setStream(null); return; }
     const pool = candidates.length ? candidates : streams.filter((item) => {
       if (mode === 'adult' ? !item.adult : item.adult) return false;
       if (mode === 'small' && (item.viewers == null || item.viewers > maxViewers)) return false;
@@ -79,12 +78,12 @@ function App() {
       </div>}
 
       <div className="result-area">
-        {mode === 'adult' ? <div className="empty-state adult-empty"><div className="radar">18+</div><p>Adult-only discovery.</p><span>Mature streams are isolated from the regular catalogue. Explicit previews are not displayed.</span></div> : loading ? <div className="empty-state"><div className="radar">✳</div><p>Loading live catalogue…</p></div> : stream ? <article className="stream-card">
+        {loading ? <div className="empty-state"><div className="radar">✳</div><p>Loading live catalogue…</p></div> : stream ? <article className="stream-card">
           <div className="stream-card-top"><span className="platform">{stream.platform}</span><span className="viewers"><i /> {stream.viewers == null ? 'Viewers unavailable' : stream.viewers.toLocaleString() + ' watching'}</span></div>
           <div className="stream-avatar">{stream.channel.slice(0, 1).toUpperCase()}</div>
           <div className="stream-info"><h2>{stream.channel}</h2><p>{stream.title}</p><div className="chips"><span>{stream.category}</span><span>{stream.language}</span>{(stream.tags || []).map((tag) => <span key={tag}>{tag}</span>)}</div></div>
           <a className="open-stream" href={stream.url} target="_blank" rel="noreferrer">Open stream ↗</a>
-        </article> : <div className="empty-state"><div className="radar">✳</div><p>{loadError ? 'Could not load stream catalogue.' : 'No matching live streams right now.'}</p><span>{loadError || 'Try another mode or wait for the next catalogue refresh.'}</span></div>}
+        </article> : mode === 'adult' ? <div className="empty-state adult-empty"><div className="radar">18+</div><p>{loadError ? 'Could not load adult catalogue.' : 'No matching mature streams right now.'}</p><span>{loadError || 'Mature streams are isolated from regular discovery.'}</span></div> : <div className="empty-state"><div className="radar">✳</div><p>{loadError ? 'Could not load stream catalogue.' : 'No matching live streams right now.'}</p><span>{loadError || 'Try another mode or wait for the next catalogue refresh.'}</span></div>}
       </div>
       <button className="discover-button" onClick={discover}><span>✳</span>{mode === 'adult' ? (stream ? 'ANOTHER ONE' : 'FIND AN ADULT STREAM') : stream ? 'ANOTHER ONE' : 'FIND A RANDOM STREAM'}<b>↗</b></button>
       <div className="panel-foot"><span>{mode === 'adult' ? streams.filter((item) => item.adult).length : streams.filter((item) => !item.adult).length} STREAMS INDEXED</span><span>RECENTLY SEEN STREAMS ARE SKIPPED</span></div>
