@@ -22,7 +22,7 @@ function App() {
   const [adultEnabled, setAdultEnabled] = useState(false);
   const [adultPrompt, setAdultPrompt] = useState(false);
 
-  const candidates = useMemo(() => demoStreams.filter((item) => {
+  const candidates = useMemo(() => (mode === 'adult' ? [] : demoStreams).filter((item) => {
     if (seen.includes(item.id)) return false;
     if (mode === 'small' && item.viewers > maxViewers) return false;
     if (mode === 'category' && category !== 'Any category' && item.category !== category) return false;
@@ -30,6 +30,7 @@ function App() {
   }), [mode, category, maxViewers, seen]);
 
   function discover() {
+    if (mode === 'adult') { setStream(null); return; }
     const pool = candidates.length ? candidates : demoStreams.filter((item) => {
       if (mode === 'small' && item.viewers > maxViewers) return false;
       if (mode === 'category' && category !== 'Any category' && item.category !== category) return false;
@@ -73,14 +74,14 @@ function App() {
       </div>}
 
       <div className="result-area">
-        {stream ? <article className="stream-card">
+        {mode === 'adult' ? <div className="empty-state adult-empty"><div className="radar">18+</div><p>Adult providers are not connected yet.</p><span>This section will only show adult streams after provider and age-assurance integration.</span></div> : stream ? <article className="stream-card">
           <div className="stream-card-top"><span className="platform">{stream.platform}</span><span className="viewers"><i /> {stream.viewers.toLocaleString()} watching</span></div>
           <div className="stream-avatar">{stream.channel.slice(0, 1).toUpperCase()}</div>
           <div className="stream-info"><h2>{stream.channel}</h2><p>{stream.title}</p><div className="chips"><span>{stream.category}</span><span>{stream.language}</span>{stream.tags.map((tag) => <span key={tag}>{tag}</span>)}</div></div>
           <a className="open-stream" href={stream.url} target="_blank" rel="noreferrer">Open stream ↗</a>
         </article> : <div className="empty-state"><div className="radar">✳</div><p>Your next stream is one click away.</p><span>Pick a mode and let randomness do its thing.</span></div>}
       </div>
-      <button className="discover-button" onClick={discover}><span>✳</span>{stream ? 'ANOTHER ONE' : 'FIND A RANDOM STREAM'}<b>↗</b></button>
+      <button className="discover-button" onClick={discover}><span>✳</span>{mode === 'adult' ? 'ADULT MODE — COMING SOON' : stream ? 'ANOTHER ONE' : 'FIND A RANDOM STREAM'}<b>↗</b></button>
       <div className="panel-foot"><span>NO ACCOUNT NEEDED</span><span>RECENTLY SEEN STREAMS ARE SKIPPED</span></div>
     </section>
 
