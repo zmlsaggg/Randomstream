@@ -10,7 +10,12 @@ async function fetchJson(url, options = {}) {
   return response.json();
 }
 
-function isAdultCategory(value = '') {\n  const normalized = value.toLowerCase();\n  return normalized.includes('hot tub') || normalized.includes('pool') || normalized.includes('pools, hot tubs');\n}\n\nfunction addSource(name, count, status = 'ok', message = '') {
+function isAdultCategory(value = '') {
+  const normalized = value.toLowerCase();
+  return normalized.includes('hot tub') || normalized.includes('pool') || normalized.includes('pools, hot tubs');
+}
+
+function addSource(name, count, status = 'ok', message = '') {
   sourceStatus.push({ name, status, count, message });
 }
 
@@ -172,6 +177,7 @@ const result = {
   sources: sourceStatus,
   notice: 'This catalogue is a sampled index of streams exposed by configured provider APIs, not a complete list of all live broadcasts.',
 };
-await writeFile(OUT, JSON.stringify(result, null, 2) + '\n');
+await writeFile(OUT, JSON.stringify(result, null, 2) + '
+');
 console.log(`Wrote ${unique.length} streams from ${sourceStatus.length} providers.`);
 console.log(JSON.stringify(sourceStatus, null, 2));
