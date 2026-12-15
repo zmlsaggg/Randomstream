@@ -51,7 +51,7 @@ async function fetchTwitch() {
           url: `https://www.twitch.tv/${item.user_login}`,
           thumbnail: (item.thumbnail_url || '').replace('{width}', '640').replace('{height}', '360'),
           mature: Boolean(item.is_mature),
-          adult: false,
+          adult: Boolean(item.is_mature),
           startedAt: item.started_at,
         });
       }
@@ -62,6 +62,57 @@ async function fetchTwitch() {
     addSource('Twitch', collected.size);
   } catch (error) {
     addSource('Twitch', 0, 'error', error.message);
+  }
+}
+
+
+async function fetchKick() {
+  const clientId = process.env.KICK_CLIENT_ID;
+  const clientSecret = process.env.KICK_CLIENT_SECRET;
+  if (!clientId || !clientSecret) {
+    addSource('Kick', 0, 'not_configured', 'Add KICK_CLIENT_ID and KICK_CLIENT_SECRET repository secrets.');
+    return;
+  }
+  try {
+    const token = await fetchJson('https://id.kick.com/oauth/token', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, grant_type: 'client_credentials' }),
+    });
+    let cursor = '';
+    const collected = new Map();
+    for (let page = 0; page < 5; page++) {
+      const url = new URL('https://api.kick.com/public/v2/livestreams');
+      url.searchParams.set('limit', '1000');
+      if (cursor) url.searchParams.set('cursor', cursor);
+      const data = await fetchJson(url, { headers: { Authorization: 'Bearer ' + token.access_token } });
+      for (const item of data.data ?? []) {
+        const slug = item.channel?.slug || item.broadcaster_user?.username || '';
+        if (!slug) continue;
+        const mature = Boolean(item.has_mature_content);
+        collected.set(item.id, {
+          id: 'kick:' + item.id,
+          platform: 'Kick',
+          channel: item.broadcaster_user?.username || slug,
+          title: item.title || '',
+          category: item.category?.name || 'Other',
+          viewers: item.viewer_count ?? 0,
+          language: item.language_code || 'unknown',
+          tags: item.tags ?? [],
+          url: 'https://kick.com/' + slug,
+          thumbnail: item.thumbnail || '',
+          mature,
+          adult: mature,
+          startedAt: item.started_at,
+        });
+      }
+      cursor = data.pagination?.next_cursor || '';
+      if (!cursor || !(data.data ?? []).length) break;
+    }
+    streams.push(...collected.values());
+    addSource('Kick', collected.size);
+  } catch (error) {
+    addSource('Kick', 0, 'error', error.message);
   }
 }
 
@@ -104,7 +155,7 @@ async function fetchYouTube() {
   }
 }
 
-await Promise.all([fetchTwitch(), fetchYouTube()]);
+await Promise.all([fetchTwitch(), fetchKick(), fetchYouTube()]);
 const unique = [...new Map(streams.map((item) => [item.id, item])).values()];
 unique.sort(() => Math.random() - 0.5);
 await mkdir('public/data', { recursive: true });
