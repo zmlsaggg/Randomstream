@@ -2,27 +2,55 @@
 
 A random live-stream discovery website: the feeling of a random YouTube video button, but for live broadcasts.
 
-## Current status
+## Hosting
 
-The first UI prototype is in place. It includes discovery modes, category/viewer filters, a recently-seen exclusion list, and an isolated 18+ entry confirmation.
+- GitHub Pages project site: https://zmlsaggg.github.io/Randomstream/
+- `.github/workflows/pages.yml` builds the Vite app and deploys the `dist/` artifact.
+- `.github/workflows/refresh-streams.yml` refreshes the static catalogue every 30 minutes and commits it to `public/data/streams.json`. A successful refresh triggers a Pages redeploy.
 
-**The stream list is demo data. No live platform APIs are connected yet.** The current 18+ confirmation is a prototype and is not legal age verification.
+In **Settings → Pages**, set the build and deployment source to **GitHub Actions** if it is not already configured.
 
-## Planned architecture
+## API setup
 
-- Frontend: Vite + React.
-- Provider adapters: one adapter per platform, normalized to a shared stream model.
-- Backend aggregator: fetches live streams from permitted official APIs/public catalogues, handles rate limits and caching, and selects candidates fairly.
-- Discovery: random stream, small streams, category, and a separate adult-only mode.
-- Safety: adult results and previews stay isolated behind an appropriate age-assurance flow; platform terms, regional law, and provider restrictions must be respected.
+Add these repository secrets under **Settings → Secrets and variables → Actions**:
+
+| Secret | Provider | Required |
+|---|---|---|
+| `TWITCH_CLIENT_ID` | Twitch Developer Console | Yes, for Twitch |
+| `TWITCH_CLIENT_SECRET` | Twitch Developer Console | Yes, for Twitch |
+| `KICK_CLIENT_ID` | Kick Developer portal | Yes, for Kick |
+| `KICK_CLIENT_SECRET` | Kick Developer portal | Yes, for Kick |
+| `YOUTUBE_API_KEY` | Google Cloud Console / YouTube Data API v3 | Yes, for YouTube Live |
+
+Then run **Actions → Refresh stream catalogue → Run workflow** once. The scheduled job runs every 30 minutes afterwards. If a provider's secrets are absent, that provider is skipped and reported in the generated catalogue.
+
+## Current integrations
+
+- **Twitch Helix** — app access token, up to five pages of live streams per refresh.
+- **Kick Public API v2** — app access token, cursor pagination, viewer counts, categories, language and mature-content flag.
+- **YouTube Data API v3** — live video search. Viewer counts are not currently populated.
+
+The Twitch API sorts streams by viewer count descending. Paging improves coverage but still cannot produce a uniform random sample of every live Twitch channel. YouTube's search API has strict quota limits, so the catalogue is refreshed on a schedule rather than for every visitor.
+
+## Discovery modes
+
+- Random stream
+- Small streams (requires provider viewer counts)
+- Category
+- Separate 18+ mode for streams explicitly marked mature by the provider
+
+Mature streams are excluded from the regular modes. The current age gate is a self-declaration prototype, not legal age verification. Do not treat it as sufficient for launching adult content in jurisdictions that require robust age assurance.
+
+## Adult catalogue policy
+
+Only provider-reported mature streams are currently classified as adult. Dedicated adult platforms are **not connected yet**. They need separate provider integrations, legal/terms review, and a real age-assurance solution before launch. The site does not scrape behind logins, bypass access controls, or expose explicit thumbnails in the regular catalogue.
 
 ## Run locally
 
 ```bash
 npm install
 npm run dev
+npm run build
 ```
 
-## Provider integration principles
-
-Do not put provider client secrets in browser code. Keep credentials server-side. Do not claim global coverage where a provider API does not expose it, and do not bypass authentication, access controls, or platform restrictions.
+Provider credentials are read only by the scheduled GitHub Actions workflow. Never put client secrets in frontend code.
