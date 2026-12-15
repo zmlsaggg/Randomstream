@@ -27,37 +27,46 @@ function addSource(name, count, status = 'ok', message = '') {
 }
 
 function normalizeKick(item) {
-  const channel = item.channel || item.broadcaster_user || item.user || {};
-  const slug = channel.slug || channel.username || channel.user_login || item.slug;
+  const channel = item.channel || {};
+  const user = channel.user || item.user || {};
+  const slug = channel.slug || user.username || item.slug;
   if (!slug) return null;
-  const category = item.category?.name || item.category_name || 'Other';
-  const mature = Boolean(item.has_mature_content ?? item.is_mature ?? channel.is_mature);
-  const id = item.id || item.livestream_id || slug;
+  const category = item.categories?.[0]?.name || item.category?.name || 'Other';
+  const mature = Boolean(item.is_mature || item.has_mature_content || item.categories?.some((entry) => entry.is_mature));
   return {
-    id: 'kick:' + id, platform: 'Kick',
-    channel: channel.username || channel.user_name || slug,
-    title: item.title || '', category,
-    viewers: Number.isFinite(Number(item.viewer_count)) ? Number(item.viewer_count) : null,
-    language: item.language_code || item.language || 'unknown',
+    id: 'kick:' + (item.id || slug),
+    platform: 'Kick',
+    channel: user.username || channel.username || slug,
+    title: item.session_title || item.title || '',
+    category,
+    viewers: Number.isFinite(Number(item.viewer_count ?? item.viewers)) ? Number(item.viewer_count ?? item.viewers) : null,
+    language: item.language || item.language_code || 'unknown',
     tags: Array.isArray(item.tags) ? item.tags : [],
     url: 'https://kick.com/' + slug,
-    thumbnail: item.thumbnail || item.thumbnail_url || '',
-    mature, adult: mature || isAdultCategory(category),
-    startedAt: item.started_at || null,
+    thumbnail: item.thumbnail?.src || item.thumbnail_url || '',
+    mature,
+    adult: mature || isAdultCategory(category),
+    startedAt: item.start_time || item.started_at || null,
   };
 }
 
 async function fetchKick() {
   try {
-    const url = new URL('https://kick.com/api/v2/livestreams');
-    url.searchParams.set('limit', '100');
-    url.searchParams.set('sort', 'viewer_count_desc');
-    const data = await fetchJson(url);
-    const items = Array.isArray(data) ? data : (data.data || data.livestreams || []);
-    const normalized = items.map(normalizeKick).filter(Boolean);
-    streams.push(...normalized);
-    addSource('Kick', normalized.length, normalized.length ? 'ok' : 'empty',
-      normalized.length ? 'Public live directory; no API credentials.' : 'The public directory returned no recognizable live streams.');
+    const collected = new Map();
+    let nextUrl = 'https://kick.com/stream/livestreams/en?page=1&per_page=25';
+    for (let page = 0; page < 20 && nextUrl; page++) {
+      const data = await fetchJson(nextUrl);
+      const items = Array.isArray(data.data) ? data.data : [];
+      for (const item of items) {
+        if (!item.is_live) continue;
+        const normalized = normalizeKick(item);
+        if (normalized) collected.set(normalized.id, normalized);
+      }
+      nextUrl = data.next_page_url || '';
+    }
+    streams.push(...collected.values());
+    addSource('Kick', collected.size, collected.size ? 'ok' : 'empty',
+      collected.size ? 'Public Kick live directory; no API credentials.' : 'The public directory returned no live streams.');
   } catch (error) {
     addSource('Kick', 0, 'error', error.message);
   }
