@@ -36,6 +36,7 @@ jobs:
       - name: Fetch live streams
         env:
           TROVO_CLIENT_ID: ${{ vars.TROVO_CLIENT_ID }}
+          CHATURBATE_WM: ${{ vars.CHATURBATE_WM }}
         run: node scripts/refresh-streams.mjs
       - name: Commit updated catalogue
         run: |
