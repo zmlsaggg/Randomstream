@@ -34,6 +34,7 @@ jobs:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           KICK_CLIENT_ID: ${{ secrets.KICK_CLIENT_ID }}
           KICK_CLIENT_SECRET: ${{ secrets.KICK_CLIENT_SECRET }}
+          TROVO_CLIENT_ID: ${{ secrets.TROVO_CLIENT_ID }}
         run: node scripts/refresh-streams.mjs
       - name: Commit updated catalogue
         run: |
