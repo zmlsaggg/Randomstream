@@ -55,22 +55,14 @@ function App() {
   return <main className="shell">
     <header className="topbar">
       <a className="brand" href="#"><span className="brand-mark">R</span><span>random<span className="brand-accent">stream</span></span></a>
-      <div className="top-note"><span className="live-dot" /> LIVE DISCOVERY</div>
-      <button className="age-link" onClick={() => setAdultPrompt(true)}>18+ MODE</button>
     </header>
-
-    <section className="hero">
-      <div className="eyebrow"><span /> THE INTERNET IS LIVE</div>
-      <h1>Find your next<br /><em>rabbit hole.</em></h1>
-      <p className="subtitle">One click. One random stream. Somewhere out there, someone is live right now.</p>
-    </section>
 
     <section className="discover-panel">
       <div className="mode-tabs" role="tablist" aria-label="Discovery mode">
         <button className={mode === 'random' ? 'active' : ''} onClick={() => chooseMode('random')}>✳ Random stream</button>
         <button className={mode === 'small' ? 'active' : ''} onClick={() => chooseMode('small')}>↘ Small streams</button>
         <button className={mode === 'category' ? 'active' : ''} onClick={() => chooseMode('category')}>⌕ By category</button>
-        <button className={mode === 'adult' ? 'active adult-tab' : 'adult-tab'} onClick={() => chooseMode('adult')}>18+ After dark</button>
+        <button className={mode === 'adult' ? 'active adult-tab' : 'adult-tab'} onClick={() => chooseMode('adult')}>18+ lives</button>
       </div>
 
       {(mode === 'category' || mode === 'small' || mode === 'adult') && <div className="filters">
