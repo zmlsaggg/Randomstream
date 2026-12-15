@@ -177,6 +177,6 @@ const result = {
   sources: sourceStatus,
   notice: 'This catalogue is a sampled index of streams exposed by configured provider APIs, not a complete list of all live broadcasts.',
 };
-await writeFile(OUT, JSON.stringify(result, null, 2) + '\\n');
+await writeFile(OUT, JSON.stringify(result, null, 2) + '\n');
 console.log(`Wrote ${unique.length} streams from ${sourceStatus.length} providers.`);
 console.log(JSON.stringify(sourceStatus, null, 2));
