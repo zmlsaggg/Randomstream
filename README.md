@@ -1,6 +1,6 @@
 # Randomstream
 
-A random live-stream discovery website. GitHub Actions refreshes the catalogue every 20 minutes. Most sources need no credentials.
+A random live-stream discovery website. GitHub Actions refreshes the catalogue every 20 minutes.
 
 ## Hosting
 
@@ -10,33 +10,38 @@ A random live-stream discovery website. GitHub Actions refreshes the catalogue e
 
 ## Integrated providers
 
-- **Kick** — public live directory, no API credentials.
+- **Kick** — public live directory, no credentials.
 - **YouTube Live** — public search through yt-dlp, no Google API key.
-- **Chaturbate** — public room-list endpoint; public-show rooms are isolated in the 18+ lives section.
-- **Trovo** — official Open Platform top-channel endpoint. Requires a public Client ID, but no client secret or OAuth user login.
-- **Twitch** — not enabled. Twitch discovery requires a registered official application; automated scraping/data-mining is prohibited by Twitch Terms of Service. No undocumented endpoint or bypass is used.
+- **Chaturbate** — official affiliate online-rooms feed; public-show rooms appear in the 18+ lives section.
+- **Trovo** — official Open Platform top-channel endpoint; needs a public Client ID, no client secret or OAuth user login.
+- **Twitch** — not enabled. Twitch discovery requires an official registered app; automated scraping/data-mining is prohibited by Twitch Terms of Service. No undocumented endpoint or bypass is used.
 
-## Optional Trovo setup
+## Optional provider identifiers
 
-Trovo's official API requires a Client ID even for public top-channel discovery. It is not a secret.
+These are public identifiers, not passwords or API secrets. Add them under GitHub **Settings → Secrets and variables → Actions → Variables**:
 
-1. Register an application in the [Trovo Developer Portal](https://developer.trovo.live/).
-2. In GitHub open **Settings → Secrets and variables → Actions → Variables**.
-3. Add repository variable:
-   - Name: `TROVO_CLIENT_ID`
-   - Value: your Trovo Client ID
-4. Run **Actions → Refresh stream catalogue → Run workflow**.
+### Trovo
 
-No Trovo Client Secret is used for the public top-channel endpoint.
+1. Register an app at the [Trovo Developer Portal](https://developer.trovo.live/).
+2. Add repository variable `TROVO_CLIENT_ID` with its Client ID.
+3. No Client Secret is used for public top-channel discovery.
+
+### Chaturbate
+
+1. Join the [Chaturbate affiliate program](https://chaturbate.com/affiliates/).
+2. Copy your affiliate/white-label ID (WM).
+3. Add repository variable `CHATURBATE_WM` with that ID.
+4. The catalogue uses the official affiliate online-rooms feed across regions. It includes public shows only; private and group shows are not indexed.
+
+After adding either variable, run **Actions → Refresh stream catalogue → Run workflow**.
 
 ## Catalogue behavior and limitations
 
 - Refresh runs every 20 minutes and can be started manually.
-- Chaturbate entries are marked adult and only public-show rooms are included. Region blocks and platform changes may affect results.
-- The Chaturbate public room-list endpoint is undocumented for general third-party use and may change or require additional browser-side checks; failures are reported in the source status rather than silently treated as success.
+- Chaturbate requires an affiliate ID; its public affiliate feed can be region-filtered and may omit blocked rooms.
 - Trovo's official top-channel API is popularity ordered and sampled, not a complete list of all live channels.
 - YouTube results are drawn from broad public search queries, not a complete global index.
-- Twitch is not scraped. Twitch Terms prohibit data-mining, robots and similar extraction from the site; use the official API only with an approved developer application.
+- Twitch is not scraped. Twitch Terms prohibit data-mining, robots and similar extraction from the site; a compliant discovery integration needs an official developer app.
 - Adult classification depends on provider metadata. The self-declaration prompt is not legal age verification.
 
 ## Discovery modes
@@ -56,4 +61,4 @@ Install Node.js and Python 3.12+, then:
     node scripts/refresh-streams.mjs
     npm run build
 
-For Trovo locally, set `TROVO_CLIENT_ID` in the environment. No other secrets are needed.
+For Trovo locally, set `TROVO_CLIENT_ID`; for Chaturbate, set `CHATURBATE_WM`. Neither is a secret.
