@@ -29,7 +29,7 @@ function App() {
     if (mode === 'adult' ? !item.adult : item.adult) return false;
     if (seen.includes(item.id)) return false;
     if (mode === 'small' && (item.viewers == null || item.viewers > maxViewers)) return false;
-    if (mode === 'category' && category !== 'Any category' && item.category !== category) return false;
+    if ((mode === 'category' || mode === 'adult') && category !== 'Any category' && item.category.toLowerCase() !== category.toLowerCase()) return false;
     return true;
   }), [mode, category, maxViewers, seen, streams]);
 
@@ -74,8 +74,8 @@ function App() {
         <button className={mode === 'adult' ? 'active adult-tab' : 'adult-tab'} onClick={() => chooseMode('adult')}>18+ After dark</button>
       </div>
 
-      {(mode === 'category' || mode === 'small') && <div className="filters">
-        {mode === 'category' ? <label>Pick a category<select value={category} onChange={(e) => setCategory(e.target.value)}>{categories.map((c) => <option key={c}>{c}</option>)}</select></label> : <label>Maximum viewers<select value={maxViewers} onChange={(e) => setMaxViewers(Number(e.target.value))}><option value="10">10 viewers</option><option value="30">30 viewers</option><option value="50">50 viewers</option><option value="100">100 viewers</option><option value="250">250 viewers</option></select></label>}
+      {(mode === 'category' || mode === 'small' || mode === 'adult') && <div className="filters">
+        {(mode === 'category' || mode === 'adult') ? <label>Pick a category<select value={category} onChange={(e) => setCategory(e.target.value)}>{categories.map((c) => <option key={c}>{c}</option>)}</select></label> : <label>Maximum viewers<select value={maxViewers} onChange={(e) => setMaxViewers(Number(e.target.value))}><option value="10">10 viewers</option><option value="30">30 viewers</option><option value="50">50 viewers</option><option value="100">100 viewers</option><option value="250">250 viewers</option></select></label>}
       </div>}
 
       <div className="result-area">
