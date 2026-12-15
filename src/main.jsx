@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 
-const categories = ['Any category', 'Just Chatting', 'Gaming', 'Minecraft', 'Music', 'Art', 'Retro', 'Hot Tubs', 'Pools'];
+const categories = ['Any category', 'Just Chatting', 'Gaming', 'Minecraft', 'Music', 'Art', 'Retro', 'Hot Tubs', 'Pools', 'Pools, Hot Tubs & Beaches'];
 
 function App() {
   const [mode, setMode] = useState('random');
@@ -38,7 +38,7 @@ function App() {
     const pool = candidates.length ? candidates : streams.filter((item) => {
       if (mode === 'adult' ? !item.adult : item.adult) return false;
       if (mode === 'small' && (item.viewers == null || item.viewers > maxViewers)) return false;
-      if (mode === 'category' && category !== 'Any category' && item.category !== category) return false;
+      if ((mode === 'category' || mode === 'adult') && category !== 'Any category' && !item.category.toLowerCase().includes(category.toLowerCase())) return false;
       return true;
     });
     if (!pool.length) { setStream(null); return; }
