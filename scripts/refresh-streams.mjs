@@ -74,44 +74,48 @@ async function fetchKick() {
 
  
 async function fetchChaturbate() {
+  const affiliateId = process.env.CHATURBATE_WM;
+  if (!affiliateId) {
+    addSource('Chaturbate', 0, 'needs_affiliate_id', 'Set the public CHATURBATE_WM affiliate ID. No API secret is needed.');
+    return;
+  }
   try {
     const collected = new Map();
-    const pageSize = 90;
-    for (let page = 0; page < 8; page++) {
-      const url = new URL('https://chaturbate.com/api/ts/roomlist/room-list/');
-      url.searchParams.set('limit', String(pageSize));
-      url.searchParams.set('offset', String(page * pageSize));
-      url.searchParams.set('require_fingerprint', 'true');
+    const regions = ['northamerica', 'europe_russia', 'southamerica', 'asia', 'other'];
+    for (const region of regions) {
+      const url = new URL('https://chaturbate.com/api/public/affiliates/onlinerooms/');
+      url.searchParams.set('wm', affiliateId);
+      url.searchParams.set('region', region);
+      url.searchParams.set('format', 'json');
+      url.searchParams.set('limit', '500');
       const data = await fetchJson(url);
-      const rooms = Array.isArray(data.results) ? data.results : (Array.isArray(data.rooms) ? data.rooms : []);
-      if (!rooms.length) break;
+      const rooms = Array.isArray(data.results) ? data.results : [];
       for (const room of rooms) {
-        const username = room.username || room.room_username;
+        const username = room.username;
         if (!username) continue;
-        const showType = String(room.current_show || room.show_type || room.room_status || '').toLowerCase();
-        if (showType && !['public', 'free_chat', 'free chat'].includes(showType)) continue;
+        const showType = String(room.current_show || '').toLowerCase();
+        if (showType && showType !== 'public') continue;
         const tags = Array.isArray(room.tags) ? room.tags.map((tag) => typeof tag === 'string' ? tag : tag.tag).filter(Boolean) : [];
         collected.set(username.toLowerCase(), {
           id: 'chaturbate:' + username.toLowerCase(),
           platform: 'Chaturbate',
           channel: username,
-          title: room.room_subject || room.subject || room.room_title || 'Live now',
+          title: room.room_subject || 'Live now',
           category: tags[0] || 'Adult',
-          viewers: Number.isFinite(Number(room.num_viewers ?? room.viewers)) ? Number(room.num_viewers ?? room.viewers) : null,
+          viewers: Number.isFinite(Number(room.num_users)) ? Number(room.num_users) : null,
           language: room.spoken_language || room.language || 'unknown',
           tags,
           url: 'https://chaturbate.com/' + username + '/',
-          thumbnail: room.image_url || room.img || room.profile_image || '',
+          thumbnail: room.image_url || room.img || '',
           mature: true,
           adult: true,
-          startedAt: room.start_time || null,
+          startedAt: Number.isFinite(Number(room.seconds_online)) ? new Date(Date.now() - Number(room.seconds_online) * 1000).toISOString() : null,
         });
       }
-      if (rooms.length < pageSize || (typeof data.total_count === 'number' && (page + 1) * pageSize >= data.total_count)) break;
     }
     streams.push(...collected.values());
     addSource('Chaturbate', collected.size, collected.size ? 'ok' : 'empty',
-      collected.size ? 'Public room directory; public-show rooms only.' : 'No public rooms were returned by the room directory.');
+      collected.size ? 'Official affiliate online-rooms feed; public shows only.' : 'The affiliate feed returned no public rooms.');
   } catch (error) {
     addSource('Chaturbate', 0, 'error', error.message);
   }
