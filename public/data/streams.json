@@ -1,7 +1,27 @@
 {
   "schemaVersion": 1,
-  "updatedAt": null,
+  "updatedAt": "2026-12-15T22:30:34.315Z",
+  "previousUpdatedAt": null,
   "streams": [],
-  "sources": [],
-  "notice": "No provider catalogue has been generated yet. Configure API secrets and run the Refresh stream catalogue workflow."
+  "sources": [
+    {
+      "name": "Twitch",
+      "status": "not_configured",
+      "count": 0,
+      "message": "Add TWITCH_CLIENT_ID and TWITCH_CLIENT_SECRET repository secrets."
+    },
+    {
+      "name": "Kick",
+      "status": "not_configured",
+      "count": 0,
+      "message": "Add KICK_CLIENT_ID and KICK_CLIENT_SECRET repository secrets."
+    },
+    {
+      "name": "YouTube Live",
+      "status": "not_configured",
+      "count": 0,
+      "message": "Add YOUTUBE_API_KEY repository secret."
+    }
+  ],
+  "notice": "This catalogue is a sampled index of streams exposed by configured provider APIs, not a complete list of all live broadcasts."
 }
