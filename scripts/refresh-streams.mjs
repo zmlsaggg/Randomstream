@@ -72,6 +72,109 @@ async function fetchKick() {
   }
 }
 
+ 
+async function fetchChaturbate() {
+  try {
+    const collected = new Map();
+    const pageSize = 90;
+    for (let page = 0; page < 8; page++) {
+      const url = new URL('https://chaturbate.com/api/ts/roomlist/room-list/');
+      url.searchParams.set('limit', String(pageSize));
+      url.searchParams.set('offset', String(page * pageSize));
+      url.searchParams.set('require_fingerprint', 'true');
+      const data = await fetchJson(url);
+      const rooms = Array.isArray(data.results) ? data.results : (Array.isArray(data.rooms) ? data.rooms : []);
+      if (!rooms.length) break;
+      for (const room of rooms) {
+        const username = room.username || room.room_username;
+        if (!username) continue;
+        const showType = String(room.current_show || room.show_type || room.room_status || '').toLowerCase();
+        if (showType && !['public', 'free_chat', 'free chat'].includes(showType)) continue;
+        const tags = Array.isArray(room.tags) ? room.tags.map((tag) => typeof tag === 'string' ? tag : tag.tag).filter(Boolean) : [];
+        collected.set(username.toLowerCase(), {
+          id: 'chaturbate:' + username.toLowerCase(),
+          platform: 'Chaturbate',
+          channel: username,
+          title: room.room_subject || room.subject || room.room_title || 'Live now',
+          category: tags[0] || 'Adult',
+          viewers: Number.isFinite(Number(room.num_viewers ?? room.viewers)) ? Number(room.num_viewers ?? room.viewers) : null,
+          language: room.spoken_language || room.language || 'unknown',
+          tags,
+          url: 'https://chaturbate.com/' + username + '/',
+          thumbnail: room.image_url || room.img || room.profile_image || '',
+          mature: true,
+          adult: true,
+          startedAt: room.start_time || null,
+        });
+      }
+      if (rooms.length < pageSize || (typeof data.total_count === 'number' && (page + 1) * pageSize >= data.total_count)) break;
+    }
+    streams.push(...collected.values());
+    addSource('Chaturbate', collected.size, collected.size ? 'ok' : 'empty',
+      collected.size ? 'Public room directory; public-show rooms only.' : 'No public rooms were returned by the room directory.');
+  } catch (error) {
+    addSource('Chaturbate', 0, 'error', error.message);
+  }
+}
+
+async function fetchTrovo() {
+  const clientId = process.env.TROVO_CLIENT_ID;
+  if (!clientId) {
+    addSource('Trovo', 0, 'needs_client_id', 'Set the public TROVO_CLIENT_ID repository variable. No client secret is needed for top-channel discovery.');
+    return;
+  }
+  try {
+    const collected = new Map();
+    let token = '';
+    let cursor = 0;
+    for (let page = 0; page < 5; page++) {
+      const response = await fetch('https://open-api.trovo.live/openplatform/gettopchannels', {
+        method: 'POST',
+        headers: {
+          'User-Agent': USER_AGENT,
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'Client-ID': clientId,
+        },
+        body: JSON.stringify({ limit: 100, after: true, token, cursor, category_id: '' }),
+        signal: AbortSignal.timeout(25000),
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status + ' from Trovo Open Platform');
+      const data = await response.json();
+      const items = data.top_channels_lists || [];
+      for (const item of items) {
+        if (!item.is_live || !item.username) continue;
+        const audience = String(item.audi_type || '').toLowerCase();
+        const mature = audience.includes('adult') || audience.includes('mature');
+        const id = 'trovo:' + (item.channel_id || item.username);
+        collected.set(id, {
+          id,
+          platform: 'Trovo',
+          channel: item.nickname || item.username,
+          title: item.live_title || '',
+          category: item.category_name || 'Live',
+          viewers: Number.isFinite(Number(item.current_viewers)) ? Number(item.current_viewers) : null,
+          language: item.language_code || 'unknown',
+          tags: [],
+          url: item.channel_url || 'https://trovo.live/' + item.username,
+          thumbnail: item.thumbnail || item.profile_pic || '',
+          mature,
+          adult: mature,
+          startedAt: item.started_at ? new Date(Number(item.started_at) * 1000).toISOString() : null,
+        });
+      }
+      if (!items.length || !data.token || page + 1 >= Number(data.total_page || 1)) break;
+      token = data.token;
+      cursor = Number(data.cursor || cursor + 1);
+    }
+    streams.push(...collected.values());
+    addSource('Trovo', collected.size, collected.size ? 'ok' : 'empty',
+      collected.size ? 'Official public top-channel API; client ID only.' : 'Trovo returned no live channels.');
+  } catch (error) {
+    addSource('Trovo', 0, 'error', error.message);
+  }
+}
+
 async function fetchYouTube() {
   try {
     const queries = ['live now', 'Just Chatting live', 'gaming live', 'music live', 'IRL live'];
@@ -111,7 +214,7 @@ async function fetchYouTube() {
   }
 }
 
-await Promise.all([fetchKick(), fetchYouTube()]);
+await Promise.all([fetchKick(), fetchYouTube(), fetchChaturbate(), fetchTrovo()]);
 const unique = [...new Map(streams.map((item) => [item.id, item])).values()];
 for (let i = unique.length - 1; i > 0; i--) {
   const j = Math.floor(Math.random() * (i + 1));
@@ -129,12 +232,11 @@ const result = {
   previousUpdatedAt,
   streams: unique,
   sources: [
-    { name: 'Twitch', status: 'not_available', count: 0, message: 'No keyless discovery integration is enabled. Twitch automated scraping is not used.' },
+    { name: 'Twitch', status: 'requires_official_app', count: 0, message: 'Twitch discovery is not available without an approved official app. Automated scraping is not used.' },
     ...sourceStatus,
-    { name: 'Trovo', status: 'retired', count: 0, message: 'Removed from this catalogue; live-stream service availability is no longer dependable.' },
   ],
   notice: 'Keyless public discovery is best-effort, sampled and subject to provider page changes. No provider API secrets are required.',
 };
 await writeFile(OUT, JSON.stringify(result, null, 2) + '\n');
-console.log('Wrote ' + unique.length + ' streams from ' + sourceStatus.length + ' keyless providers.');
+console.log('Wrote ' + unique.length + ' streams from ' + sourceStatus.length + ' providers.');
 console.log(JSON.stringify(result.sources, null, 2));
