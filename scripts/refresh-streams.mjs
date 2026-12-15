@@ -121,6 +121,60 @@ async function fetchKick() {
   }
 }
 
+
+async function fetchTrovo() {
+  const clientId = process.env.TROVO_CLIENT_ID;
+  if (!clientId) {
+    addSource('Trovo', 0, 'not_configured', 'Add TROVO_CLIENT_ID repository secret.');
+    return;
+  }
+  try {
+    let token = '';
+    let cursor = 0;
+    const collected = new Map();
+    for (let page = 0; page < 15; page++) {
+      const data = await fetchJson('https://open-api.trovo.live/openplatform/gettopchannels', {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'Client-ID': clientId,
+        },
+        body: JSON.stringify({ limit: 100, after: true, token, cursor, category_id: '' }),
+      });
+      const items = data.top_channels_lists ?? [];
+      for (const item of items) {
+        if (!item.is_live || !item.channel_id) continue;
+        const audience = String(item.audi_type || '').toUpperCase();
+        const mature = audience.includes('EIGHTEENPLUS');
+        const category = item.category_name || 'Other';
+        collected.set(String(item.channel_id), {
+          id: 'trovo:' + item.channel_id,
+          platform: 'Trovo',
+          channel: item.nick_name || item.channel_url?.split('/').filter(Boolean).pop() || 'Unknown',
+          title: item.title || '',
+          category,
+          viewers: Number.isFinite(Number(item.current_viewers)) ? Number(item.current_viewers) : null,
+          language: item.language_code || 'unknown',
+          tags: [],
+          url: item.channel_url || '',
+          thumbnail: item.thumbnail || '',
+          mature,
+          adult: mature || isAdultCategory(category),
+          startedAt: item.stream_started_at ? new Date(Number(item.stream_started_at) * 1000).toISOString() : null,
+        });
+      }
+      token = data.token || token;
+      cursor = Number(data.cursor ?? cursor) + 1;
+      if (!data.token || cursor >= Number(data.total_page || 0) || items.length === 0) break;
+    }
+    streams.push(...collected.values());
+    addSource('Trovo', collected.size);
+  } catch (error) {
+    addSource('Trovo', 0, 'error', error.message);
+  }
+}
+
 async function fetchYouTube() {
   const apiKey = process.env.YOUTUBE_API_KEY;
   if (!apiKey) {
@@ -160,7 +214,7 @@ async function fetchYouTube() {
   }
 }
 
-await Promise.all([fetchTwitch(), fetchKick(), fetchYouTube()]);
+await Promise.all([fetchTwitch(), fetchKick(), fetchYouTube(), fetchTrovo()]);
 const unique = [...new Map(streams.map((item) => [item.id, item])).values()];
 unique.sort(() => Math.random() - 0.5);
 await mkdir('public/data', { recursive: true });
