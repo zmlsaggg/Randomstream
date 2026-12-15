@@ -10,7 +10,7 @@ async function fetchJson(url, options = {}) {
   return response.json();
 }
 
-function addSource(name, count, status = 'ok', message = '') {
+function isAdultCategory(value = '') {\n  const normalized = value.toLowerCase();\n  return normalized.includes('hot tub') || normalized.includes('pool') || normalized.includes('pools, hot tubs');\n}\n\nfunction addSource(name, count, status = 'ok', message = '') {
   sourceStatus.push({ name, status, count, message });
 }
 
@@ -31,7 +31,7 @@ async function fetchTwitch() {
     const collected = new Map();
     // Helix orders streams by viewer count (highest first). Multiple pages broaden
     // discovery, but cannot provide a mathematically uniform sample of all live channels.
-    for (let page = 0; page < 5; page++) {
+    for (let page = 0; page < 15; page++) {
       const url = new URL('https://api.twitch.tv/helix/streams');
       url.searchParams.set('first', '100');
       if (cursor) url.searchParams.set('after', cursor);
@@ -51,7 +51,7 @@ async function fetchTwitch() {
           url: `https://www.twitch.tv/${item.user_login}`,
           thumbnail: (item.thumbnail_url || '').replace('{width}', '640').replace('{height}', '360'),
           mature: Boolean(item.is_mature),
-          adult: Boolean(item.is_mature),
+          adult: Boolean(item.is_mature) || isAdultCategory(item.game_name),
           startedAt: item.started_at,
         });
       }
@@ -81,7 +81,7 @@ async function fetchKick() {
     });
     let cursor = '';
     const collected = new Map();
-    for (let page = 0; page < 5; page++) {
+    for (let page = 0; page < 15; page++) {
       const url = new URL('https://api.kick.com/public/v2/livestreams');
       url.searchParams.set('limit', '1000');
       if (cursor) url.searchParams.set('cursor', cursor);
@@ -89,7 +89,7 @@ async function fetchKick() {
       for (const item of data.data ?? []) {
         const slug = item.channel?.slug || item.broadcaster_user?.username || '';
         if (!slug) continue;
-        const mature = Boolean(item.has_mature_content);
+        const mature = Boolean(item.has_mature_content) || isAdultCategory(item.category?.name);
         collected.set(item.id, {
           id: 'kick:' + item.id,
           platform: 'Kick',
